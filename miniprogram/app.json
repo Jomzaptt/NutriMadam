@@ -8,12 +8,13 @@
     "navigationBarBackgroundColor": "#ffffff",
     "navigationBarTitleText": "知食",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#f6f7f9"
+    "backgroundColor": "#f4f1ea"
   },
   "tabBar": {
-    "color": "#999999",
-    "selectedColor": "#2f855a",
+    "color": "#111111",
+    "selectedColor": "#1f4ea3",
     "backgroundColor": "#ffffff",
+    "borderStyle": "black",
     "list": [
       {
         "pagePath": "pages/today/today",
@@ -37,3 +38,4 @@
   },
   "sitemapLocation": "sitemap.json"
 }
+

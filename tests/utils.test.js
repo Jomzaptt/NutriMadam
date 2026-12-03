@@ -128,13 +128,11 @@ test('generateAdvice respects goal, formats {pct} with %, avoids over-calorie co
     assert.equal(found.name, rec.name);
   }
 
-  // Over-calorie state should not append nutrient gap lines
   const overTotals = { ...EMPTY_TOTALS, calories: loseTargets.calories + 300 };
   const overAdvice = generateAdvice(overTotals, loseTargets, { mealTime: 'dinner', seed: 'over-seed' });
   assert.equal(overAdvice.summary.length, 1);
   assert.ok(CALORIE_COPY.over.lose.includes(overAdvice.summary[0]));
 
-  // Verify no unresolved placeholders or missing % on {pct} across many seeds
   for (let i = 0; i < 40; i++) {
     const a = generateAdvice(
       { ...EMPTY_TOTALS, calories: Math.round(gainTargets.calories * 0.9) },
@@ -246,7 +244,6 @@ test('records storage CRUD and calcTotalsFromRecords work and handle storage err
   assert.equal(records.loadDayRecords(day).length, 1);
   assert.equal(records.calcDayTotals(day).calories, 116);
 
-  // Storage read failure resilience
   global.wx.getStorageSync = () => {
     throw new Error('storage corrupted');
   };
@@ -303,7 +300,6 @@ test('regression: risky, processed, fatty and offal foods are never recommended'
     assert.equal(hasTag(ginger, meal), false, `ginger must not be tagged ${meal}`);
   }
 
-  // 确定性断言：这些条目必须被排除/限制，不依赖随机抽样是否抽到
   const mustBlockIds = ['121245', '045329', '013102', '013103', '012211', '044501', '192011'];
   for (const id of mustBlockIds) {
     const food = TAGGED_FOODS.find(f => f.id === id);
@@ -332,7 +328,6 @@ test('regression: risky, processed, fatty and offal foods are never recommended'
     assert.equal(new Set(lowNames).size, lowNames.length);
     for (const food of low) assert.ok(food.calories > 0 && food.calories <= 100);
 
-    // 请求数量大于候选池：旧实现会把重名条目都返回，去重后每个名字只能出现一次
     const whole = pickLowCalorieRecommendations(mealTime, 100000, { rng: seqRng(5) });
     const wholeNames = whole.map(f => f.name);
     assert.equal(new Set(wholeNames).size, wholeNames.length, 'low-calorie pool must be deduped by name');
@@ -390,7 +385,6 @@ test('regression: records report storage write failures and sum before rounding'
   global.wx.setStorageSync = (key, val) => { store[key] = val; };
   assert.equal(records.loadDayRecords(day).length, 1, 'failed writes must not change stored data');
 
-  // 每条 0.04 g：逐步舍入会得到 0，先求和再舍入应为 0.4
   const many = Array.from({ length: 10 }, () => ({ calories: 0.4, protein: 0.04, iron: 0.004 }));
   const totals = records.calcTotalsFromRecords(many);
   assert.equal(totals.protein, 0.4);
@@ -419,7 +413,6 @@ test('regression: advice covers 10 nutrients, respects meal time, and keeps nutr
 
   for (const state of ['over', 'near', 'gap']) {
     for (const goal of ['lose', 'maintain', 'gain']) {
-      // 确定性：时段文案库的早餐/午餐池里不能有晚间句子，且回退池经过滤后也不会取到
       for (const mealTime of ['breakfast', 'lunch']) {
         const pool = CALORIE_COPY_BY_MEAL[state][goal][mealTime];
         assert.ok(Array.isArray(pool) && pool.length > 0);
@@ -444,4 +437,49 @@ test('regression: advice covers 10 nutrients, respects meal time, and keeps nutr
   );
   assert.equal(over.calorieState, 'over');
   assert.equal(over.summary.length, 1);
+});
+
+test('targets overrides load, filter invalid entries, clear clamped on custom calories, and reset cleanly', () => {
+  const targetsUtil = require('../miniprogram/utils/targets');
+  const store = {};
+  global.wx = {
+    getStorageSync: key => store[key],
+    setStorageSync: (key, val) => { store[key] = val; },
+    removeStorageSync: key => { delete store[key]; }
+  };
+
+  const profile = {
+    gender: 'female',
+    age: 30,
+    heightCm: 155,
+    weightKg: 45,
+    activity: 'sedentary',
+    goal: 'lose'
+  };
+  const base = calcTargets(profile);
+  assert.equal(base.clamped, true);
+
+  store.targetOverrides = {
+    calories: 1500,
+    protein: 95.5,
+    iron: -5,
+    zinc: 9999,
+    unknownKey: 100
+  };
+  const loaded = targetsUtil.loadOverrides();
+  assert.deepEqual(loaded, { calories: 1500, protein: 95.5 });
+
+  const effective = targetsUtil.getEffectiveTargets(profile);
+  assert.equal(effective.calories, 1500);
+  assert.equal(effective.protein, 95.5);
+  assert.equal(effective.clamped, false);
+
+  targetsUtil.saveOverrides({ protein: 110 });
+  const keepClamp = targetsUtil.getEffectiveTargets(profile);
+  assert.equal(keepClamp.protein, 110);
+  assert.equal(keepClamp.clamped, true);
+
+  targetsUtil.clearOverrides();
+  assert.deepEqual(targetsUtil.loadOverrides(), {});
+  assert.equal(targetsUtil.getEffectiveTargets(null), null);
 });

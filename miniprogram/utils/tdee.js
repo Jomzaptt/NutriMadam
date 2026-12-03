@@ -25,20 +25,19 @@ function calcBMR(profile) {
 }
 
 const ACTIVITY_FACTORS = {
-  sedentary: 1.2,      // 久坐
-  light: 1.375,        // 轻度活动（每周 1-3 次运动）
-  moderate: 1.55,      // 中度活动（每周 3-5 次）
-  active: 1.725,       // 高度活动（每周 6-7 次）
-  very_active: 1.9     // 极高活动（体力劳动/运动员）
+  sedentary: 1.2,
+  light: 1.375,
+  moderate: 1.55,
+  active: 1.725,
+  very_active: 1.9
 };
 
 const GOAL_ADJUSTMENTS = {
-  lose: -500,     // 减脂：每日 -500 kcal
-  maintain: 0,    // 维持
-  gain: 300       // 增肌：每日 +300 kcal
+  lose: -500,
+  maintain: 0,
+  gain: 300
 };
 
-// 宏量营养素分配（按目标调整比例）
 const MACRO_RATIOS = {
   lose:     { protein: 0.30, fat: 0.30, carbs: 0.40 },
   maintain: { protein: 0.20, fat: 0.30, carbs: 0.50 },
@@ -47,7 +46,6 @@ const MACRO_RATIOS = {
 
 const KCAL_PER_GRAM = { protein: 4, carbs: 4, fat: 9 };
 
-// 每日最低安全热量（kcal），减脂目标兜底下限
 const MIN_CALORIES = 1200;
 
 // 微量营养素分段参考值（依据《中国居民膳食营养素参考摄入量（DRIs）》，RNI 口径）。

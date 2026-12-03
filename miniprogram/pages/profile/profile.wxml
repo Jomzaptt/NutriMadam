@@ -40,19 +40,21 @@
   <button class="btn-primary save-btn" bindtap="onSave">保存并计算目标</button>
 </view>
 
-<view class="card" wx:if="{{targets}}">
+<view class="card target-card" wx:if="{{targets}}">
   <view class="form-title">每日营养目标</view>
-  <view class="target-row"><text>每日热量</text><text class="target-value">{{targets.calories}} kcal</text></view>
-  <view class="target-row"><text>蛋白质</text><text class="target-value">{{targets.protein}} g</text></view>
-  <view class="target-row"><text>碳水化合物</text><text class="target-value">{{targets.carbs}} g</text></view>
-  <view class="target-row"><text>脂肪</text><text class="target-value">{{targets.fat}} g</text></view>
-  <view class="target-row"><text>膳食纤维</text><text class="target-value">{{targets.fiber}} g</text></view>
-  <view class="target-row"><text>维生素A</text><text class="target-value">{{targets.vitaminA}} μg</text></view>
-  <view class="target-row"><text>维生素C</text><text class="target-value">{{targets.vitaminC}} mg</text></view>
-  <view class="target-row"><text>钙</text><text class="target-value">{{targets.calcium}} mg</text></view>
-  <view class="target-row"><text>镁</text><text class="target-value">{{targets.magnesium}} mg</text></view>
-  <view class="target-row"><text>铁</text><text class="target-value">{{targets.iron}} mg</text></view>
-  <view class="target-row"><text>锌</text><text class="target-value">{{targets.zinc}} mg</text></view>
+  <view class="target-tip">点击数值可修改，改完点下方按钮保存</view>
+  <view class="target-row {{item.key === 'calories' ? 'target-row-main' : ''}}" wx:for="{{TARGET_FIELDS}}" wx:key="key">
+    <text>{{item.name}}</text>
+    <view class="target-edit">
+      <input class="target-input" type="digit" data-key="{{item.key}}" value="{{editTargets[item.key]}}" bindinput="onTargetInput" />
+      <text class="target-unit">{{item.unit}}</text>
+    </view>
+  </view>
+  <view class="target-actions">
+    <button class="btn-primary save-btn" bindtap="onSaveTargets">保存目标</button>
+    <button class="btn-reset" wx:if="{{isCustomTargets}}" bindtap="onResetTargets">恢复推荐值</button>
+  </view>
+  <view class="target-hint custom-hint" wx:if="{{isCustomTargets}}">当前使用的是自定义目标，重新保存身体档案会恢复为推荐值</view>
   <view class="target-hint">基础代谢 {{targets.bmr}} kcal · 每日消耗 {{targets.tdee}} kcal · 按目标「{{goalLabel}}」调整 {{goalAdjustText}} kcal</view>
   <view class="target-hint clamp-hint" wx:if="{{targets.clamped && targets.tdee < minCalories && targets.goal !== 'gain'}}">已按当前每日消耗 {{targets.floorCalories || targets.tdee}} kcal 兜底（减脂目标不超过每日消耗）</view>
   <view class="target-hint clamp-hint" wx:elif="{{targets.clamped}}">已按最低安全热量 {{targets.floorCalories || minCalories}} kcal 兜底（你的测算值低于该下限）</view>

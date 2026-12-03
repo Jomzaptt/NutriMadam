@@ -208,7 +208,6 @@ const CALORIE_COPY_BY_MEAL = {
   }
 };
 
-// 保持 CALORIE_COPY[state][goal] 为一维 string[]，兼容 tests/utils.test.js:135
 const CALORIE_COPY = {};
 for (const state of Object.keys(CALORIE_COPY_BY_MEAL)) {
   const goals = CALORIE_COPY_BY_MEAL[state];

@@ -52,7 +52,6 @@ const EXCLUDED_CATEGORIES = new Set([
   '鱼虾蟹贝类-其他'
 ]);
 
-// 白凤菜（在嫩茎叶花菜类）、双髻鲨/鲨鱼（在鱼类）、薤［皎头］（cal:1 全零宏量）、麻子籽（纵深防御）、鱼奇油［鱼露、虾油］（调味料）
 const EXCLUDED_FOOD_IDS = new Set([
   '045329',
   '121245',
@@ -64,21 +63,18 @@ const EXCLUDED_FOOD_IDS = new Set([
 
 const NON_EVERYDAY_NAME_RE = /配方|婴儿|幼儿|儿童|孕产妇|中老年|蛋白粉|炼乳|奶片|奶皮子|奶渣|脱水|人乳/;
 
-// 姜（保留 047304 洋姜）
 const GINGER_FOOD_IDS = new Set(['047301', '047302', '047303']);
 
-// 未脱壳生粮（精确 ID，不误杀 玉米（鲜）/小米/燕麦/稻米（代表值）/小站稻米）
 const UNHULLED_GRAIN_IDS = new Set([
-  '012211', // 籼稻（红）
-  '012303', // 早糯谷
-  '013102', // 玉米（白，干）
-  '013103', // 玉米（黄，干）
-  '013108', // 玉米粒（黄、干）
-  '019002', // 糜子（带皮）
-  '019006'  // 荞麦（带皮）
+  '012211',
+  '012303',
+  '013102',
+  '013103',
+  '013108',
+  '019002',
+  '019006'
 ]);
 
-// 正餐/低卡排除的辛辣调味葱椒（保留 043124 甜椒、043125 彩椒、洋葱、韭菜、韭黄、韭薹、蒜薹、044106 蒜苗）
 const SEASONING_FOOD_IDS = new Set([
   '044202', '044206', '044205', '044203', '044207', '044104',
   '043108', '043109', '043121', '043122', '043123'
@@ -90,7 +86,6 @@ const FATTY_MEAT_NAME_RE = /肥肉|肋条肉|硬肋|头皮|猪脖|奶脯|奶面|
 
 function isAnimalOffal(food, sub) {
   if (!MEAT_SUBCATEGORIES.has(sub)) return false;
-  // 排除正常鲜肉部位名「上脑」（082111 牛上脑、083113 羊上脑）
   const normalizedName = food.name.replace(/上脑/g, '');
   return OFFAL_NAME_RE.test(normalizedName);
 }
@@ -162,7 +157,6 @@ function isNonEverydayFood(food, sub) {
   if (EXCLUDED_FOOD_IDS.has(food.id)) return true;
   if (EXCLUDED_CATEGORIES.has(food.category)) return true;
   if (NON_EVERYDAY_NAME_RE.test(food.name)) return true;
-  // 干菌类、干藻类（紫菜（干）是日常食材，保留）不作为日常推荐
   if ((sub === '菌类' || sub === '藻类') && food.name.includes('干') && !food.name.startsWith('紫菜')) return true;
   return false;
 }

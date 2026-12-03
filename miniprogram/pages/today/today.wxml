@@ -16,6 +16,11 @@
 
 <block wx:if="{{targets}}">
   <view class="card calorie-card">
+    <view class="mondrian-deco level-{{calorieLevel}}">
+      <view class="deco-cell cell-red"><text class="deco-alert">!</text></view>
+      <view class="deco-cell cell-yellow"></view>
+      <view class="deco-cell cell-blue"></view>
+    </view>
     <view class="calorie-num {{isCalorieOver ? 'over' : ''}}">{{totals.calories}}</view>
     <view class="calorie-target">/ {{targets.calories}} kcal</view>
     <view class="calorie-label over" wx:if="{{isCalorieOver}}">{{isToday ? '今日' : '当日'}}已超出 {{calorieOverAmount}} kcal</view>
@@ -26,7 +31,7 @@
     <view class="macro-row" wx:for="{{macroList}}" wx:key="key">
       <text class="macro-name">{{item.name}}</text>
       <view class="macro-bar">
-        <view class="macro-fill {{item.isOver ? 'over' : ''}}" style="width: {{item.pct}}%"></view>
+        <view class="macro-fill fill-{{item.key}} {{item.isOver ? 'over' : ''}}" style="width: {{item.pct}}%"></view>
       </view>
       <text class="macro-value {{item.isOver ? 'over' : ''}}">{{item.value}} / {{item.target}}g</text>
     </view>

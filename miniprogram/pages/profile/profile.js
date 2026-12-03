@@ -1,4 +1,20 @@
 const { calcTargets, GOAL_ADJUSTMENTS, MIN_CALORIES } = require('../../utils/tdee');
+const {
+  TARGET_FIELDS,
+  loadOverrides,
+  saveOverrides,
+  clearOverrides,
+  applyOverrides,
+  getEffectiveTargets
+} = require('../../utils/targets');
+
+function buildEditTargets(targets) {
+  const result = {};
+  TARGET_FIELDS.forEach(f => {
+    result[f.key] = targets && targets[f.key] != null ? String(targets[f.key]) : '';
+  });
+  return result;
+}
 
 const ACTIVITY_OPTIONS = ['久坐（几乎不运动）', '轻度（每周1-3次）', '中度（每周3-5次）', '高度（每周6-7次）', '极高（体力劳动）'];
 const ACTIVITY_KEYS = ['sedentary', 'light', 'moderate', 'active', 'very_active'];
@@ -21,6 +37,9 @@ Page({
     ACTIVITY_OPTIONS,
     GOAL_OPTIONS,
     targets: null,
+    TARGET_FIELDS,
+    editTargets: buildEditTargets(null),
+    isCustomTargets: false,
     goalLabel: '',
     goalAdjustText: '0',
     minCalories: MIN_CALORIES
@@ -45,7 +64,7 @@ Page({
     } catch (err) {
       console.error('load profile storage failed:', err);
     }
-    const targets = profile ? calcTargets(profile) : null;
+    const targets = profile ? getEffectiveTargets(profile) : null;
     if (profile && targets) {
       const goalKey = targets.goal || profile.goal;
       const goalIdx = Math.max(0, GOAL_KEYS.indexOf(goalKey));
@@ -57,6 +76,8 @@ Page({
         activityIndex: Math.max(0, ACTIVITY_KEYS.indexOf(profile.activity)),
         goalIndex: goalIdx,
         targets,
+        editTargets: buildEditTargets(targets),
+        isCustomTargets: Object.keys(loadOverrides()).length > 0,
         goalLabel: GOAL_OPTIONS[goalIdx],
         goalAdjustText: formatGoalAdjust(goalKey)
       });
@@ -64,6 +85,8 @@ Page({
       // 没有已保存的档案时只清空目标展示，保留用户正在填写的内容（首次填写时切 tab 再回来不会丢输入）
       this.setData({
         targets: null,
+        editTargets: buildEditTargets(null),
+        isCustomTargets: false,
         goalLabel: '',
         goalAdjustText: '0'
       });
@@ -110,7 +133,7 @@ Page({
     if (existing) {
       wx.showModal({
         title: '重新保存档案',
-        content: '保存后会用新的身体数据重新计算每日营养目标，是否继续？',
+        content: '保存后会用新的身体数据重新计算每日营养目标（已自定义的目标会恢复为推荐值），是否继续？',
         confirmText: '继续保存',
         cancelText: '取消',
         success: (res) => {
@@ -141,6 +164,8 @@ Page({
       return;
     }
 
+    clearOverrides();
+
     const app = getApp();
     app.globalData.profile = profile;
     app.globalData.targets = targets;
@@ -151,9 +176,85 @@ Page({
       heightCm: String(profile.heightCm),
       weightKg: String(profile.weightKg),
       targets,
+      editTargets: buildEditTargets(targets),
+      isCustomTargets: false,
       goalLabel: GOAL_OPTIONS[goalIdx],
       goalAdjustText: formatGoalAdjust(profile.goal)
     });
     wx.showToast({ title: '已保存', icon: 'success' });
+  },
+
+  onTargetInput(e) {
+    this.setData({ ['editTargets.' + e.currentTarget.dataset.key]: e.detail.value });
+  },
+
+  onSaveTargets() {
+    let profile = null;
+    try {
+      profile = wx.getStorageSync('profile');
+    } catch (err) {
+      console.error('read profile failed:', err);
+    }
+    const base = profile ? calcTargets(profile) : null;
+    if (!base) {
+      return wx.showToast({ title: '请先保存身体档案', icon: 'none' });
+    }
+
+    const overrides = {};
+    for (const field of TARGET_FIELDS) {
+      const cur = this.data.editTargets[field.key];
+      const raw = String(cur == null ? '' : cur).trim();
+      const value = Number(raw);
+      if (!raw || !Number.isFinite(value) || value <= 0 || value > field.max) {
+        return wx.showToast({ title: field.name + '请输入 0~' + field.max + ' 之间的数', icon: 'none' });
+      }
+      const rounded = field.key === 'calories'
+        ? Math.round(value)
+        : (field.key === 'iron' || field.key === 'zinc')
+          ? Math.round(value * 100) / 100
+          : Math.round(value * 10) / 10;
+      if (rounded !== base[field.key]) {
+        overrides[field.key] = rounded;
+      }
+    }
+
+    try {
+      if (Object.keys(overrides).length > 0) {
+        saveOverrides(overrides);
+      } else {
+        clearOverrides();
+      }
+    } catch (err) {
+      console.error('save target overrides failed:', err);
+      return wx.showToast({ title: '保存失败，请重试', icon: 'none' });
+    }
+
+    const targets = applyOverrides(base, overrides);
+    getApp().globalData.targets = targets;
+    this.setData({
+      targets,
+      editTargets: buildEditTargets(targets),
+      isCustomTargets: Object.keys(overrides).length > 0
+    });
+    wx.showToast({ title: '目标已更新', icon: 'success' });
+  },
+
+  onResetTargets() {
+    clearOverrides();
+    let profile = null;
+    try {
+      profile = wx.getStorageSync('profile');
+    } catch (err) {
+      console.error('read profile failed:', err);
+    }
+    const targets = profile ? calcTargets(profile) : null;
+    if (!targets) return;
+    getApp().globalData.targets = targets;
+    this.setData({
+      targets,
+      editTargets: buildEditTargets(targets),
+      isCustomTargets: false
+    });
+    wx.showToast({ title: '已恢复推荐值', icon: 'success' });
   }
 });

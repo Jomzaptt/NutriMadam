@@ -290,7 +290,6 @@ function parseWxml(wxml) {
       continue;
     }
 
-    // Scan opening tag respecting quotes and {{...}}
     let j = lt + 1;
     let inQuote = null;
     let inMustache = false;
@@ -493,7 +492,8 @@ const MODULE_PATHS = {
   records: path.join(MINIPROGRAM_DIR, 'utils/records.js'),
   advice: path.join(MINIPROGRAM_DIR, 'utils/advice.js'),
   adviceCopy: path.join(MINIPROGRAM_DIR, 'utils/adviceCopy.js'),
-  tdee: path.join(MINIPROGRAM_DIR, 'utils/tdee.js')
+  tdee: path.join(MINIPROGRAM_DIR, 'utils/tdee.js'),
+  targets: path.join(MINIPROGRAM_DIR, 'utils/targets.js')
 };
 
 function clearModuleCaches(extraPaths = []) {
@@ -505,13 +505,13 @@ function clearModuleCaches(extraPaths = []) {
     MODULE_PATHS.records,
     MODULE_PATHS.advice,
     MODULE_PATHS.tdee,
+    MODULE_PATHS.targets,
     ...extraPaths
   ];
   for (const p of targets) {
     try {
       delete require.cache[require.resolve(p)];
     } catch {
-      // ignore unresolved
     }
   }
 }
@@ -591,7 +591,6 @@ afterEach(() => {
     try {
       fn();
     } catch {
-      // best-effort cleanup
     }
   }
 });
@@ -752,9 +751,6 @@ function discoverWxmlTapHandler(wxmlSource, data, labelRegex) {
 // ============================================================================
 
 describe('Tier 1 — Core Requirements', () => {
-  // --------------------------------------------------------------------------
-  // F1: 植物油与 0 卡条目修正
-  // --------------------------------------------------------------------------
   describe('F1 — 植物油与 0 卡条目修正', () => {
     test('E2E-F1-T1-01: all 18 real plant oil entries have calories in 895..900 kcal', () => {
       for (const id of PLANT_OIL_IDS) {
@@ -806,9 +802,6 @@ describe('Tier 1 — Core Requirements', () => {
     });
   });
 
-  // --------------------------------------------------------------------------
-  // F2: 高风险分类与单品排除
-  // --------------------------------------------------------------------------
   describe('F2 — 高风险分类与单品排除', () => {
     test('E2E-F2-T1-01: all remaining 野生蔬菜类 items carry excluded tag', () => {
       const wildVegs = TAGGED_FOODS.filter(f => f.category === WILD_VEG_CAT);
@@ -878,9 +871,6 @@ describe('Tier 1 — Core Requirements', () => {
     });
   });
 
-  // --------------------------------------------------------------------------
-  // F3: 场景化单品与高脂内脏过滤
-  // --------------------------------------------------------------------------
   describe('F3 — 场景化单品与高脂内脏过滤', () => {
     test('E2E-F3-T1-01: breakfast never recommends 姜（干）, unhulled raw grains, or 鸡心', () => {
       const targets = calcTargets(BOUNDARY_PROFILES.tdee1500);
@@ -997,9 +987,6 @@ describe('Tier 1 — Core Requirements', () => {
     });
   });
 
-  // --------------------------------------------------------------------------
-  // F4: isProcessedFood 加工词表补全
-  // --------------------------------------------------------------------------
   describe('F4 — isProcessedFood 加工词表补全', () => {
     test('E2E-F4-T1-01: sausage, luncheon meat, jerky, and air-dried meats carry processed tag', () => {
       for (const id of ['081413', '081407', '081403', '081307', '082303', '081331']) {
@@ -1057,9 +1044,6 @@ describe('Tier 1 — Core Requirements', () => {
     });
   });
 
-  // --------------------------------------------------------------------------
-  // F5: foodTags.js 惰性初始化、去重与 VitA/Zinc 标签
-  // --------------------------------------------------------------------------
   describe('F5 — foodTags.js 惰性初始化、去重与 VitA/Zinc 标签', () => {
     test('E2E-F5-T1-01: cold require of foodTags.js exposes lazy getters without eager tagging', () => {
       const script = [
@@ -1184,9 +1168,6 @@ describe('Tier 1 — Core Requirements', () => {
     });
   });
 
-  // --------------------------------------------------------------------------
-  // F6: searchFoods 同义词与分词检索
-  // --------------------------------------------------------------------------
   describe('F6 — searchFoods 同义词与分词检索', () => {
     test('E2E-F6-T1-01: core protein/egg/fat synonyms hit real FOODS entries', () => {
       assert.ok(searchFoods('鸡胸肉').some(f => f.name.includes('鸡胸脯肉')));
@@ -1241,9 +1222,6 @@ describe('Tier 1 — Core Requirements', () => {
     });
   });
 
-  // --------------------------------------------------------------------------
-  // F7: adviceCopy.js 食物名清理、10 营养素与文案规范
-  // --------------------------------------------------------------------------
   describe('F7 — adviceCopy.js 食物名清理与 10 营养素文案', () => {
     test('E2E-F7-T1-01: NUTRIENT_UNITS and NUTRIENT_COPY cover all 10 nutrients across goals and meals', () => {
       assert.deepEqual(Object.keys(NUTRIENT_UNITS).sort(), [...TEN_NUTRIENTS].sort());
@@ -1382,9 +1360,6 @@ describe('Tier 1 — Core Requirements', () => {
     });
   });
 
-  // --------------------------------------------------------------------------
-  // F8: advice.js 建议引擎修复
-  // --------------------------------------------------------------------------
   describe('F8 — advice.js 建议引擎修复', () => {
     test('E2E-F8-T1-01: computeNutrientGaps covers all 10 nutrients including vitaminA and zinc', () => {
       const targets = calcTargets(BOUNDARY_PROFILES.tdee1500);
@@ -1509,9 +1484,6 @@ describe('Tier 1 — Core Requirements', () => {
     });
   });
 
-  // --------------------------------------------------------------------------
-  // F9: records.js 存储失败传递与精确累加
-  // --------------------------------------------------------------------------
   describe('F9 — records.js 存储失败传递与精确累加', () => {
     test('E2E-F9-T1-01: saveRecord returns updated Record[] on normal write', () => {
       withWxMock();
@@ -1588,9 +1560,6 @@ describe('Tier 1 — Core Requirements', () => {
     });
   });
 
-  // --------------------------------------------------------------------------
-  // F10: tdee.js 边界与输入保护
-  // --------------------------------------------------------------------------
   describe('F10 — tdee.js 边界与输入保护', () => {
     test('E2E-F10-T1-01: calcBMR computes Mifflin-St Jeor accurately for male and female', () => {
       assert.equal(calcBMR({ gender: 'male', age: 30, heightCm: 175, weightKg: 70 }), 1649);
@@ -1647,9 +1616,6 @@ describe('Tier 1 — Core Requirements', () => {
     });
   });
 
-  // --------------------------------------------------------------------------
-  // F11: app.js & record.js 跨页状态同步与前后台恢复
-  // --------------------------------------------------------------------------
   describe('F11 — app.js & record.js 跨页与前后台状态同步', () => {
     test('E2E-F11-T1-01: app.onLaunch initializes globalData contract keys and exposes onHide/onShow', () => {
       const h = createMiniProgramHarness();
@@ -1715,9 +1681,6 @@ describe('Tier 1 — Core Requirements', () => {
     });
   });
 
-  // --------------------------------------------------------------------------
-  // F12: record.js 搜索防抖、中断恢复、实时预览与写失败处理
-  // --------------------------------------------------------------------------
   describe('F12 — record.js 搜索防抖与弹窗实时预览', () => {
     test('E2E-F12-T1-01: debounced search returns results after 150ms tick', (t) => {
       t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: new Date('2026-11-24T09:00:00') });
@@ -1843,9 +1806,6 @@ describe('Tier 1 — Core Requirements', () => {
     });
   });
 
-  // --------------------------------------------------------------------------
-  // F13: today 同步、超标视觉、种子与推荐副标题
-  // --------------------------------------------------------------------------
   describe('F13 — today 同步、超标视觉、种子与推荐副标题', () => {
     test('E2E-F13-T1-01: today.onShow builds 4 macroList and 6 microList items (with vitaminA & zinc)', (t) => {
       t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-24T12:00:00') });
@@ -2019,9 +1979,6 @@ describe('Tier 1 — Core Requirements', () => {
     });
   });
 
-  // --------------------------------------------------------------------------
-  // F14: profile 状态同步、取消回滚与低 TDEE 提示
-  // --------------------------------------------------------------------------
   describe('F14 — profile 状态同步与低 TDEE 提示', () => {
     test('E2E-F14-T1-01: first-time profile save writes storage, updates globalData, and renders targets', () => {
       const h = createMiniProgramHarness();
@@ -2102,9 +2059,6 @@ describe('Tier 1 — Core Requirements', () => {
     });
   });
 
-  // --------------------------------------------------------------------------
-  // F16: CLAUDE.md 文档与架构一致性
-  // --------------------------------------------------------------------------
   describe('F16 — CLAUDE.md 文档与架构一致性', () => {
     const claudeMd = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8');
 
@@ -2504,10 +2458,10 @@ describe('Tier 2 — Boundary & Negative Cases', () => {
       const t = { ...calcTargets(BOUNDARY_PROFILES.tdee1500), calcium: 1000, iron: 100, protein: 100, zinc: 10 };
       const tot = {
         ...t,
-        calcium: 800, // ratio === 0.20 (excluded)
-        iron: 79.9,   // ratio === 0.201 (included)
-        protein: 50,  // ratio === 0.50 (+0.15 = 0.65)
-        zinc: 4       // ratio === 0.60
+        calcium: 800,
+        iron: 79.9,
+        protein: 50,
+        zinc: 4
       };
       const gaps = computeNutrientGaps(tot, t);
       const keys = gaps.map(g => g.key);
@@ -3095,7 +3049,6 @@ describe('Tier 3 — Cross-Feature Pairwise Interactions', () => {
         const day = `2026-11-${goal}-${sc.state}`;
         const food = getFoodById('091112');
         const entry = buildRecordInput(food.id, sc.grams, '午餐', day);
-        // Scale calories cleanly to test each calorieState bucket
         if (sc.state === 'gap') entry.calories = Math.round(t.calories * 0.4);
         if (sc.state === 'near') entry.calories = Math.round(t.calories * 0.92);
         if (sc.state === 'over') entry.calories = t.calories + 250;
@@ -3246,7 +3199,6 @@ describe('Tier 4 — Real-World Application Workloads', () => {
     assert.equal(targets.calories, 1200);
     assert.equal(targets.clamped, true);
 
-    // Breakfast
     records.saveRecord(buildRecordInput('111204', 100, '早餐', day));
     records.saveRecord(buildRecordInput('031405', 250, '早餐', day));
     records.saveRecord(buildRecordInput('019012', 40, '早餐', day));
@@ -3254,7 +3206,6 @@ describe('Tier 4 — Real-World Application Workloads', () => {
     assert.equal(bAdv.calorieState, 'gap');
     assert.equal(EVENING_ONLY_RE.test(bAdv.summary[0]), false);
 
-    // Lunch
     records.saveRecord(buildRecordInput('012401x', 150, '午餐', day));
     records.saveRecord(buildRecordInput('091112', 120, '午餐', day));
     records.saveRecord(buildRecordInput('045217', 150, '午餐', day));
@@ -3262,7 +3213,6 @@ describe('Tier 4 — Real-World Application Workloads', () => {
     assert.equal(lAdv.calorieState, 'gap');
     assert.equal(EVENING_ONLY_RE.test(lAdv.summary[0]), false);
 
-    // Dinner + snack -> near
     records.saveRecord(buildRecordInput('021205', 150, '晚餐', day));
     records.saveRecord(buildRecordInput('031304', 150, '晚餐', day));
     records.saveRecord(buildRecordInput('045301', 150, '晚餐', day));
@@ -3272,7 +3222,6 @@ describe('Tier 4 — Real-World Application Workloads', () => {
     const dAdv = generateAdvice(nearTotals, targets, { mealTime: 'dinner', seed: 't402-d' });
     assert.equal(dAdv.calorieState, 'near');
 
-    // Late snack -> over + failed delete -> succeeded delete
     const snackRecs = records.saveRecord(buildRecordInput('019012', 100, '加餐', day));
     const extraId = snackRecs[snackRecs.length - 1].id;
     const overAdv = generateAdvice(records.calcDayTotals(day), targets, { mealTime: 'snack', seed: 't402-o' });
@@ -3308,7 +3257,6 @@ describe('Tier 4 — Real-World Application Workloads', () => {
       assert.equal(/最低[^0-9]*1200\s*kcal|1200\s*kcal\s*兜底/.test(getVNodeText(hint)), false);
     }
 
-    // Log ~1195 kcal via record page (below 1200, yet above 1187!)
     const rec = h.switchTab('record');
     const oats = getFoodById('019012');
     const gramsFor1195 = Math.round((1195 / oats.calories) * 100);
@@ -3377,7 +3325,6 @@ describe('Tier 4 — Real-World Application Workloads', () => {
     const eggHit = rec.data.results.find(f => f.id === '111204') || rec.data.results[0];
     rec.onSelectFood({ currentTarget: { dataset: { id: eggHit.id } } });
 
-    // Background -> foreground resume must keep backfill date & modal
     h.simulateBackgroundResume('record');
     assert.equal(rec.data.recordDateKey, '2026-11-23');
     assert.equal(rec.data.isBackfill, true);
@@ -3403,7 +3350,6 @@ describe('Tier 4 — Real-World Application Workloads', () => {
     today.onPrevDay();
     assert.equal(today.data.dateKey, '2026-11-23');
 
-    // User taps bottom TabBar to switch to record (logs for today)
     const rec = h.switchTab('record');
     assert.equal(rec.data.recordDateKey, '2026-11-24');
     assert.equal(rec.data.isBackfill, false);
@@ -3418,7 +3364,6 @@ describe('Tier 4 — Real-World Application Workloads', () => {
     assert.equal(today.data.isToday, true);
     assert.equal(today.data.records.length, 1);
 
-    // Re-open modal then leave via today + 记一笔 without saving -> stale modal must reset
     h.switchTab('record');
     rec.onSelectFood({ currentTarget: { dataset: { id: '111204' } } });
     h.switchTab('today');
@@ -3435,7 +3380,6 @@ describe('Tier 4 — Real-World Application Workloads', () => {
     p.onInput({ currentTarget: { dataset: { field: 'weightKg' } }, detail: { value: '72' } });
     h.switchTab('today');
     h.switchTab('profile');
-    // Unsaved edit discarded by onShow()
     assert.equal(p.data.weightKg, '53');
 
     p.onInput({ currentTarget: { dataset: { field: 'weightKg' } }, detail: { value: '68' } });
@@ -3449,7 +3393,6 @@ describe('Tier 4 — Real-World Application Workloads', () => {
     const today = h.switchTab('today');
     assert.equal(today.data.targets.calories, calcTargets({ ...BOUNDARY_PROFILES.tdee1500, weightKg: 62 }).calories);
 
-    // Subprocess cold-start lazy init + low-cal dinner recovery
     const script = [
       "const ft = require('./miniprogram/utils/foodTags');",
       "const lazyBefore = typeof Object.getOwnPropertyDescriptor(ft, 'TAGGED_FOODS').get === 'function';",
@@ -3464,5 +3407,39 @@ describe('Tier 4 — Real-World Application Workloads', () => {
       assert.ok(item.calories > 0 && item.calories <= 100);
       assert.equal(/大葱|小葱|辣椒|鱼丸/.test(item.name), false);
     }
+  });
+
+  test('E2E-T4-08: Custom target overrides flow to today calorieLevel and reset cleanly', () => {
+    const h = createMiniProgramHarness({
+      initialStore: { profile: BOUNDARY_PROFILES.tdee1500 }
+    });
+    const p = h.switchTab('profile');
+    p.onTargetInput({ currentTarget: { dataset: { key: 'calories' } }, detail: { value: '1500.4' } });
+    p.onTargetInput({ currentTarget: { dataset: { key: 'iron' } }, detail: { value: '18.25' } });
+    p.onSaveTargets();
+
+    assert.equal(p.data.isCustomTargets, true);
+    assert.equal(p.data.targets.calories, 1500);
+    assert.equal(p.data.targets.iron, 18.25);
+    assert.equal(p.data.targets.clamped, false);
+    assert.equal(h.app.globalData.targets.calories, 1500);
+
+    const today = h.switchTab('today');
+    assert.equal(today.data.targets.calories, 1500);
+    assert.equal(today.data.calorieLevel, 'low');
+
+    const day = today.data.dateKey;
+    records.saveRecord({ dateKey: day, foodId: '1', foodName: '餐1', grams: 100, meal: '午餐', calories: 1400 });
+    today.refresh(h.app.globalData.targets, day);
+    assert.equal(today.data.calorieLevel, 'near');
+
+    records.saveRecord({ dateKey: day, foodId: '2', foodName: '餐2', grams: 100, meal: '晚餐', calories: 300 });
+    today.refresh(h.app.globalData.targets, day);
+    assert.equal(today.data.calorieLevel, 'high');
+
+    const p2 = h.switchTab('profile');
+    p2.onResetTargets();
+    assert.equal(p2.data.isCustomTargets, false);
+    assert.equal(h.wxMock.store.targetOverrides, undefined);
   });
 });

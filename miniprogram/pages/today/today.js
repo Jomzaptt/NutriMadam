@@ -40,6 +40,7 @@ Page({
     totals: EMPTY_TOTALS,
     isCalorieOver: false,
     calorieOverAmount: 0,
+    calorieLevel: 'low',
     macroList: [],
     microList: [],
     records: [],
@@ -75,6 +76,14 @@ Page({
     const calorieOverAmount = isCalorieOver
       ? Math.round(dayData.totals.calories - targets.calories)
       : 0;
+
+    // 热量状态灯：low 不足（仅黄）/ near 推荐值 ±10% 内（黄+蓝）/ high 超出 10% 以上（全亮+红色警示）
+    let calorieLevel = 'low';
+    if (targets && targets.calories > 0) {
+      const ratio = dayData.totals.calories / targets.calories;
+      if (ratio > 1.1) calorieLevel = 'high';
+      else if (ratio >= 0.9) calorieLevel = 'near';
+    }
 
     const macroList = targets
       ? MACRO_FIELDS.map(item => {
@@ -121,6 +130,7 @@ Page({
       totals: dayData.totals,
       isCalorieOver,
       calorieOverAmount,
+      calorieLevel,
       macroList,
       microList,
       records: dayData.records,
@@ -156,7 +166,6 @@ Page({
     const d = this.parseDateKey(this.data.dateKey);
     d.setDate(d.getDate() + 1);
     const nextKey = getDateKey(d);
-    // 不允许切换到未来日期
     if (nextKey > getDateKey(new Date())) {
       wx.showToast({ title: '已经是今天啦', icon: 'none' });
       return;

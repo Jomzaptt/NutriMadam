@@ -29,6 +29,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Storage 数据模型（全部本地存储，无云端）：
 
 - `profile`: `{ gender: 'male'|'female', age, heightCm, weightKg, activity, goal }`
+- `targetOverrides`: `{ [nutrientKey]: number }`（可选，用户手动覆盖的每日目标项；重新保存身体档案时清空）
 - `records`: `{ 'YYYY-MM-DD': [ { id, dateKey, foodId, foodName, grams, meal, calories, protein, carbs, fat, fiber, vitaminA, vitaminC, calcium, magnesium, iron, zinc } ] }`
 
 关键点：记录里存的是**按克数换算后的绝对值**，不是每 100g 含量；`foodData.js` 里的才是每 100g 值（`calcNutrients(food, grams)` 负责换算）。
@@ -36,6 +37,7 @@ Storage 数据模型（全部本地存储，无云端）：
 utils 职责：
 
 - `tdee.js` — Mifflin-St Jeor 计算 BMR → 乘活动系数得 TDEE → 按目标加减（lose −500 / maintain 0 / gain +300）。热量下限：增肌目标固定 1200 kcal；减脂/维持目标取 `min(1200, TDEE)`，因此小基数人群（TDEE < 1200）选「减脂」时目标不会高于每日消耗。`calcBMR`/`calcTargets` 用 `Number.isFinite` 校验 `age`/`heightCm`/`weightKg`，输入无效时返回 `null`，调用方要处理。宏量按目标比例分配；微量营养素（维生素 A、钙、铁、锌、镁）按《中国居民膳食营养素参考摄入量（DRIs）》RNI 口径，按性别和年龄段（`MICRO_SEGMENTS`）取值，未命中年龄段回退到性别默认值；维生素 C 和膳食纤维为固定值。
+- `targets.js` — 管理用户自定义的每日营养目标覆盖项（storage 键 `targetOverrides`），提供 `TARGET_FIELDS`、`loadOverrides`、`saveOverrides`、`clearOverrides`、`applyOverrides`、`getEffectiveTargets`。热量被自定义覆盖时清除 `clamped` 兜底标记。
 - `records.js` — storage CRUD、日期键 `YYYY-MM-DD`、日汇总 `calcTotalsFromRecords`。所有记录按日期键分组。`saveRecord`/`deleteRecord` 在 storage 写入失败时返回 `false`（成功时返回当天记录数组），页面必须检查返回值，失败时不能提示「已记录」。`calcTotalsFromRecords` 先对所有记录求和，最后统一舍入（热量取整，宏量/纤维/维生素 A、C/钙/镁保留 1 位小数，铁/锌保留 2 位），不在累加过程中逐步舍入。
 - `foodData.js` — 1676 条《中国食物成分表（第 6 版）》数据，导出 `FOODS`、`searchFoods(keyword, limit)`、`getFoodById(id)`、`calcNutrients(food, grams)`。`searchFoods` 会归一化全/半角括号，支持空格分词（多词 AND 匹配）和同义词（`SEARCH_SYNONYMS`，如 `鸡胸肉`→`鸡胸脯肉`、`牛油果`→`鳄梨`、`水煮蛋`→`鸡蛋（煮）`），排序为：完全匹配 > 前缀 > 子串 > 分词 > 同义词。
 - `categoryTags.js` — 55 个二级分类的语义标签表（早餐/晚餐/加餐/饱腹/易消化/不建议常吃/天然/需烹饪），开发期固化的静态资源。

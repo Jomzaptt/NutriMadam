@@ -33,9 +33,9 @@ App({
     try {
       const profile = wx.getStorageSync('profile');
       if (profile) {
-        const { calcTargets } = require('./utils/tdee');
+        const { getEffectiveTargets } = require('./utils/targets');
         this.globalData.profile = profile;
-        this.globalData.targets = calcTargets(profile);
+        this.globalData.targets = getEffectiveTargets(profile);
       }
     } catch (err) {
       console.error('loadProfile failed:', err);
